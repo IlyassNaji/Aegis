@@ -1,0 +1,26 @@
+# local venv (azure CLI)
+.azcli/
+
+# secrets and keys
+.keys/
+*.pem
+*.key
+
+# derived build artifacts
+pact/pact.sig
+
+# runtime state
+audit/
+quarantine/
+deploy-remote.sh
+*.log
+
+# python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# editor
+*.swp
+*.swo
+.DS_Store
