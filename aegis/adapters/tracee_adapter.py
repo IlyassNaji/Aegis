@@ -71,6 +71,16 @@ class TraceeTelemetry:
         name = ev.get("eventName") or ev.get("event_name") or ""
         if not name:
             return None
+        # Latest tracee: container info lives at ev["container"]["id"].
+        # Older tracee: flat ev["containerId"].
+        container = ev.get("container") if isinstance(ev.get("container"),
+                                                       dict) else {}
+        cid = container.get("id") or ev.get("containerId") or ""
+        image_block = container.get("image") if isinstance(
+            container.get("image"), dict) else {}
+        cimage = (image_block.get("repo") or image_block.get("digest")
+                  or container.get("name") or ev.get("containerImage")
+                  or "")
         return {
             "_source": "tracee",
             "ts": ev.get("timestamp") or int(time.time() * 1e9),
@@ -79,8 +89,9 @@ class TraceeTelemetry:
             "ppid": ev.get("hostParentProcessId") or ev.get("parentProcessId"),
             "uid": ev.get("userId"),
             "comm": ev.get("processName"),
-            "container_id": (ev.get("containerId") or "")[:12],
-            "container_image": ev.get("containerImage") or "",
+            "syscall": ev.get("syscall") or "",
+            "container_id": cid[:12],
+            "container_image": cimage,
             "args": ev.get("args") or [],
             "return_value": ev.get("returnValue"),
             "_raw_event": ev,
