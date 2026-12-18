@@ -1,0 +1,20 @@
+{
+  "comment": "User-editable list of products Aegis should learn by reading source or docs. Each hint resolves to either a URL (fetched), a local path (read), or a bare product+version (LLM uses general knowledge). The control flow is generic; what gets learned depends on what rows you add.",
+  "hints": [
+    {
+      "product": "wazuh",
+      "version": "4.14",
+      "url": "https://documentation.wazuh.com/current/user-manual/agent/remote-upgrading/upgrading-agent.html"
+    },
+    {
+      "product": "wazuh",
+      "version": "4.14",
+      "url": "https://documentation.wazuh.com/current/user-manual/capabilities/active-response/index.html"
+    },
+    {
+      "product": "wazuh-manager-api-spec",
+      "version": "4.14",
+      "path": "/opt/aegis/vendor/wazuh-api-spec.yaml"
+    }
+  ]
+}
