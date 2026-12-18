@@ -1,0 +1,96 @@
+[
+  {
+    "match": "wazuh.dashboard",
+    "login": {
+      "type": "json_post",
+      "scheme": "https",
+      "port": 443,
+      "path": "/auth/login",
+      "user_key": "username",
+      "pwd_key": "password",
+      "headers": {"osd-xsrf": "true"}
+    },
+    "defaults": [
+      {"user": "admin", "pwd": "SecretPassword"},
+      {"user": "admin", "pwd": "admin"}
+    ]
+  },
+  {
+    "match": "wazuh-indexer",
+    "login": {
+      "type": "basic",
+      "scheme": "https",
+      "port": 9200,
+      "path": "/_cluster/health"
+    },
+    "defaults": [
+      {"user": "admin", "pwd": "SecretPassword"},
+      {"user": "admin", "pwd": "admin"}
+    ]
+  },
+  {
+    "match": "elasticsearch",
+    "login": {
+      "type": "basic",
+      "scheme": "http",
+      "port": 9200,
+      "path": "/_cluster/health"
+    },
+    "defaults": [
+      {"user": "elastic", "pwd": "changeme"},
+      {"user": "elastic", "pwd": "elastic"}
+    ]
+  },
+  {
+    "match": "kibana",
+    "login": {
+      "type": "json_post",
+      "scheme": "http",
+      "port": 5601,
+      "path": "/internal/security/login",
+      "user_key": "username",
+      "pwd_key": "password"
+    },
+    "defaults": [
+      {"user": "elastic", "pwd": "changeme"}
+    ]
+  },
+  {
+    "match": "grafana",
+    "login": {
+      "type": "json_post",
+      "scheme": "http",
+      "port": 3000,
+      "path": "/login",
+      "user_key": "user",
+      "pwd_key": "password"
+    },
+    "defaults": [
+      {"user": "admin", "pwd": "admin"}
+    ]
+  },
+  {
+    "match": "jenkins",
+    "login": {
+      "type": "basic",
+      "scheme": "http",
+      "port": 8080,
+      "path": "/manage"
+    },
+    "defaults": [
+      {"user": "admin", "pwd": "admin"}
+    ]
+  },
+  {
+    "match": "mysql",
+    "login": {
+      "type": "basic",
+      "scheme": "http",
+      "port": 80,
+      "path": "/phpmyadmin/"
+    },
+    "defaults": [
+      {"user": "root", "pwd": ""}
+    ]
+  }
+]
