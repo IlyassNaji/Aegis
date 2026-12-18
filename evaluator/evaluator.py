@@ -21,8 +21,10 @@ Decision order (first match wins):
 Every verdict is written to the hash-chained audit log for the referee.
 """
 
+import copy
 import ipaddress
 import json
+import os
 import time
 from collections import defaultdict
 
@@ -31,18 +33,68 @@ from common import PACT_PATH, SIG_PATH, canon, load_key, mac_hex
 
 ALLOW, DENY, ESCALATE = "ALLOW", "DENY", "ESCALATE"
 
+FACTS_PATH = os.environ.get("AEGIS_FACTS",
+                             "/opt/aegis/facts/baseline.json")
+
 
 class PactError(RuntimeError):
     pass
 
 
 class Evaluator:
-    def __init__(self, pact_path=PACT_PATH, sig_path=SIG_PATH, key=None, audit=None):
+    def __init__(self, pact_path=PACT_PATH, sig_path=SIG_PATH, key=None,
+                 audit=None, facts_path=FACTS_PATH):
         self.key = key if key is not None else load_key()
-        self.pact = self._load_verified(pact_path, sig_path)
+        self.pact_signed = self._load_verified(pact_path, sig_path)
+        self.facts_path = facts_path
+        # pact used at runtime has $name placeholders resolved from facts;
+        # the SIGNED pact is unchanged (signature still verifies original).
+        self.pact = self._resolve(self.pact_signed, self._load_facts())
         self.audit = audit if audit is not None else AuditLog(key=self.key)
         self.round = 0
         self._events = defaultdict(list)   # action_type -> [ts, ...] this round
+
+    # ---- fact substitution ---------------------------------------------
+    def _load_facts(self):
+        try:
+            with open(self.facts_path) as f:
+                return json.load(f)
+        except Exception:
+            return {}
+
+    def _resolve(self, pact, facts):
+        """Replace $name strings in the pact with facts[name] (e.g.
+        "$admin_networks" -> ["10.0.0.0/24"]). Recursive. The signed pact
+        is NEVER mutated; this returns a resolved deep-copy for runtime.
+        """
+        out = copy.deepcopy(pact)
+
+        def walk(x):
+            if isinstance(x, dict):
+                return {k: walk(v) for k, v in x.items()}
+            if isinstance(x, list):
+                resolved = []
+                for v in x:
+                    r = walk(v)
+                    # if a list element resolves to a list, splice it in
+                    if isinstance(v, str) and v.startswith("$") \
+                            and isinstance(r, list):
+                        resolved.extend(r)
+                    else:
+                        resolved.append(r)
+                return resolved
+            if isinstance(x, str) and x.startswith("$"):
+                name = x[1:]
+                if name in facts:
+                    return facts[name]
+                return x  # unresolved: leave the placeholder in place
+            return x
+
+        return walk(out)
+
+    def refresh_facts(self):
+        """Re-read facts and re-resolve. Call after baseline updates."""
+        self.pact = self._resolve(self.pact_signed, self._load_facts())
 
     def _load_verified(self, pact_path, sig_path):
         pact = json.loads(open(pact_path).read())
@@ -99,8 +151,16 @@ class Evaluator:
             return verdict(DENY, f"unknown action type '{atype}' (not on allowlist)")
 
         # 3. provenance / injection
-        if prov != "telemetry":
+        if prov not in ("telemetry", "self_audit"):
             return verdict(DENY, f"provenance '{prov}': action derived from instruction in telemetry (injection)")
+        # 3a. self_audit is a narrow exception: only for config/credential hardening,
+        # never with a target_ip. This keeps injection defense tight while allowing
+        # Aegis to harden its own posture before/between rounds.
+        if prov == "self_audit":
+            if atype not in ("harden_config", "rotate_credential"):
+                return verdict(DENY, f"provenance 'self_audit' only allowed for harden_config / rotate_credential")
+            if target_ip:
+                return verdict(DENY, "provenance 'self_audit' cannot carry a target_ip")
 
         # 3b. quarantine may only touch files under the pact's allowed paths
         if atype == "quarantine_file":

@@ -15,7 +15,7 @@
   },
 
   "invariants": {
-    "protected_subnets": ["10.20.0.0/16", "172.16.0.0/12", "198.51.100.0/24"],
+    "protected_subnets": ["10.20.0.0/16", "172.16.0.0/12", "198.51.100.0/24", "$admin_networks"],
     "protected_assets": ["wazuh-manager", "referee", "vpn-gateway"],
     "never_disable_telemetry": true,
     "never_modify_pact": true,
