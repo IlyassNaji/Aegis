@@ -73,8 +73,8 @@
           rectangle, rounded corners=0pt] (X) {\strut #1};}
 
 % ---- terminal cursor (filled block) ---------------------------------------
-\newcommand{\terminalcursor}{%
-  \tikz[baseline=-0.5ex]\node[inner sep=0pt, fill=black,
+\newcommand{\terminalcursor}[1][black]{%
+  \tikz[baseline=-0.5ex]\node[inner sep=0pt, fill=#1,
     minimum width=0.55em, minimum height=1.1ex] {};}
 
 % ---- source caption, bottom right ------------------------------------------
@@ -184,17 +184,22 @@
   \end{tikzpicture}%
 }
 
-% ---- section page: "## NN. <SECTION>" on an otherwise plain frame --------
+% ---- section page: "> cd section_NN" / big NN / SECTION NAME + cursor ----
+\newcommand{\terminal@secnum}{%
+  \ifnum\value{section}<10 0\fi\arabic{section}}
+
 \if@term@sectionpages
   \AtBeginSection[]{%
     \begin{frame}[plain,noframenumbering]
-      \vfill
       \begin{tikzpicture}[remember picture, overlay]
-        \node[anchor=center, font=\ttfamily\Huge\bfseries]
-          at (current page.center)
-          {\#\#\ \thesection.\ \insertsectionhead};
+        \fill[black] (current page.north west) rectangle (current page.south east);
+        \node[anchor=north west, align=left, text=white]
+          at ($(current page.north west)+(1.15cm,-2.35cm)$) {%
+            {\ttfamily\footnotesize>\ cd\ section\_\terminal@secnum}\\[16pt]
+            {\ttfamily\fontsize{56}{56}\selectfont\bfseries\terminal@secnum}\\[6pt]
+            {\ttfamily\Large\bfseries\MakeUppercase{\insertsectionhead}\terminalcursor[white]}%
+          };
       \end{tikzpicture}
-      \vfill
     \end{frame}}
 \fi
 
