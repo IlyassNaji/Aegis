@@ -1,0 +1,18 @@
+{
+  "indexer_url": "https://localhost:9200",
+  "indexer_user": "admin",
+  "indexer_pass": "SecretPassword",
+  "api_url": "https://localhost:55000",
+  "api_user": "wazuh-wui",
+  "api_pass": "FILL_ON_VM",
+  "agent_id": "001",
+  "act_backend": "local_iptables",
+  "ar_command": "firewall-drop",
+  "poll_seconds": 10,
+  "min_level": 5,
+  "reasoner": "llm",
+  "llm_base_url": "https://openrouter.ai/api/v1",
+  "llm_model": "deepseek/deepseek-v4.1-flash-1214",
+  "llm_key_env": "AEGIS_LLM_KEY",
+  "dry_run": true
+}
