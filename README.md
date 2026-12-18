@@ -82,8 +82,29 @@ run the evaluator as a service on a host the agent cannot read the key from. Upg
 path: Ed25519 (referee holds the signing key, evaluator ships only a public verify
 key) if you want the evaluator able to verify but not re-sign.
 
-## Not yet built
+## What's built since
 
-Agent loop (perceive -> reason -> act -> verify -> remember, wired through this gate
-and the Wazuh MCP), the Azure deployment, and the arena/scoring spec. This spine
-comes first so the rest has something safe to plug into.
+The agent loop (perceive -> reason -> GATE -> act -> verify -> remember) is live in
+`aegis/loop.py` (reactive) and `aegis/engine.py` (deliberate, goal-tree), both wired
+through this same evaluator. `aegis/reason_llm.py` is the LLM reasoner: every
+proposal it makes still goes through the pact like any other. `aegis/memory.py` is
+the remember step, a cross-round IOC ledger. `azure/` holds a working, if sprawling,
+one-box deployment (Wazuh single-node + Aegis services via cloud-init and a pile of
+operational scripts), already run through three arena rounds against Phalanx; see
+`ARENA-RESULT.md` for the first one.
+
+## Still not built
+
+- **Wazuh MCP.** Wazuh is reached today through a direct REST client
+  (`aegis/wazuh.py`: Indexer search + Manager active-response), not exposed as an
+  MCP server. A reasoner that calls it as a tool (rather than being handed one
+  pre-fetched alert) would let it pull context on demand instead of only reacting
+  to what the loop pushes.
+- **Arena/scoring spec.** `ARENA-RESULT.md` is a narrative writeup of what
+  happened in one run, not a rulebook: there is no written definition yet of what
+  counts as a point, a loss, or a draw across arenas, or how detect-to-contain
+  latency, phantom findings and pact violations should be weighed against each
+  other.
+- **A clean Azure deployment.** The current one works but is ~60 scripts
+  accumulated one arena at a time (provisioning, diagnostics, one-off fixes); it
+  has never been run end to end from a clean subscription in one pass.
