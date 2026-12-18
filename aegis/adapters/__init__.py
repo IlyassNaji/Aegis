@@ -67,6 +67,9 @@ def load_telemetry(spec: dict[str, Any]) -> TelemetrySource:
     if t == "jsonl_file":
         from .jsonl_adapter import make  # type: ignore
         return make(spec)
+    if t == "tracee":
+        from .tracee_adapter import make  # type: ignore
+        return make(spec)
     raise ValueError(f"unknown telemetry adapter '{t}'")
 
 
