@@ -1,0 +1,13 @@
+#cloud-config
+package_update: true
+packages:
+  - docker.io
+  - docker-compose
+  - git
+  - jq
+runcmd:
+  - [ sysctl, -w, vm.max_map_count=262144 ]
+  - bash -c "echo vm.max_map_count=262144 >> /etc/sysctl.conf"
+  - [ systemctl, enable, --now, docker ]
+  - [ usermod, -aG, docker, azureuser ]
+  - bash -c "echo cloud-init-done > /var/lib/cloud/instance/aegis-ready"
