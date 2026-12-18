@@ -80,6 +80,9 @@ def load_actuators(specs: list[dict[str, Any]]) -> list[Actuator]:
         elif t == "local_fs":
             from .local_fs_adapter import make_actuator  # type: ignore
             out.append(make_actuator(s))
+        elif t == "siem_rules":
+            from .siem_rules_actuator import make_actuator  # type: ignore
+            out.append(make_actuator(s))
         else:
             raise ValueError(f"unknown actuator type '{t}'")
     return out
