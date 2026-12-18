@@ -41,8 +41,13 @@
       "image_match": "host",
       "event": "security_file_open",
       "pathname_contains": "/var/ossec/etc/",
+      "comm_not": ["wazuh-agentd", "wazuh-modulesd", "wazuh-logcollec",
+                   "wazuh-execd", "wazuh-monitord", "wazuh-analysisd",
+                   "wazuh-remoted", "wazuh-authd", "wazuh-maild",
+                   "wazuh-syscheckd", "wazuh-integratord", "wazuh-db",
+                   "ossec-control"],
       "severity": "high",
-      "rationale": "Wazuh manager configuration lives here. A host-side write usually means a manager container escape or sidecar tampering."
+      "rationale": "Wazuh manager configuration lives here. A host-side write by anything OTHER than the wazuh daemons themselves usually means a manager container escape or sidecar tampering."
     }
   ]
 }

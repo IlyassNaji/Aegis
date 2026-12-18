@@ -68,11 +68,15 @@ def match(rule: dict[str, Any], ev: dict[str, Any]) -> bool:
                 or fnmatch.fnmatch(img, "*" + img_pat + "*")):
             return False
     comms = rule.get("comm_any") or []
+    comm = (ev.get("comm") or "").strip()
     if comms:
-        comm = (ev.get("comm") or "").strip()
         # tracee truncates comm to TASK_COMM_LEN (15). Match on prefix.
         hit = any(comm == c or comm.startswith(c[:15]) for c in comms)
         if not hit:
+            return False
+    not_comms = rule.get("comm_not") or []
+    if not_comms and comm:
+        if any(comm == c or comm.startswith(c[:15]) for c in not_comms):
             return False
     if "uid_is" in rule:
         if ev.get("uid") != rule["uid_is"]:
