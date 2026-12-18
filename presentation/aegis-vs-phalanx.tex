@@ -1,0 +1,569 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{terminal}            % options: nosectionpages, noprogressbar
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{appendixnumberbeamer}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+% ---------- theme settings ----------
+\terminalfootprefix{aegis}
+\terminalwindow{arena.tex}
+\terminalshell{%
+  \$ make arena\\
+  > spinning up phalanx .......... ok\\
+  > spinning up aegis ............ ok\\
+  > referee holding the pact ..... ok}
+
+\title[Aegis vs Phalanx]{Aegis vs Phalanx}
+\subtitle{An autonomous defender, built against an autonomous attacker}
+\author{Ilyass Naji}
+\institute{}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}[plain,noframenumbering]
+  \titlepage
+\end{frame}
+
+\begin{frame}{Agenda}
+\begin{tbox}{> ls talk/}
+\small
+\begin{tabular}{@{}l@{\quad}l@{}}
+01 & the question                           \\
+02 & the two sides                           \\
+03 & arena 01: defender winning              \\
+04 & arena 02: defender blind                \\
+05 & the rebuild                             \\
+06 & arena 03 and the ebpf layer             \\
+07 & what the arena taught                   \\
+\end{tabular}
+\end{tbox}
+\end{frame}
+
+% ============================================================
+\section{THE QUESTION}
+
+\begin{frame}{The question}
+\begin{tbox}{> ask question}
+\small
+If an autonomous red team gets good, does the blue side keep up?\\[2pt]
+Phalanx is an autonomous pentester.
+It plans, explores, exploits. No human in the loop.\\[2pt]
+Aegis is its mirror image.
+It perceives, reasons, gates, acts. Also no human in the loop.\\[2pt]
+Put them on the same board. See who moves first, see who adapts.
+\end{tbox}
+\vskip8pt
+\begin{ibox}
+asymmetry. attacker needs one path. defender has to close all of them.
+\end{ibox}
+\end{frame}
+
+% ============================================================
+\section{THE TWO SIDES}
+
+\begin{frame}{The two sides}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{tbox}{phalanx}
+\small
+\begin{itemize}
+\item autonomous pentest platform
+\item goal tree of intents
+\item concurrent exploration
+\item llm brain + real tools
+\item wins by finding one path
+\end{itemize}
+\end{tbox}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{tbox}{aegis}
+\small
+\begin{itemize}
+\item autonomous defender
+\item perceive, reason, gate, act
+\item pact signed with an hmac
+\item audit chain is sha + hmac
+\item wins by closing every path
+\end{itemize}
+\end{tbox}
+\end{column}
+\end{columns}
+\vskip10pt
+\begin{pbox}
+\small
+both are llm driven. both are deterministic where it matters: the pact and
+the audit chain. the referee holds the pact; neither side gets to edit it.
+\end{pbox}
+\end{frame}
+
+\begin{frame}{The target}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{tbox}{aegis-node, switzerland north}
+\small
+\begin{itemize}
+\item standard\_b4ms
+\item ubuntu 22.04, kernel 6.8
+\item dvwa web app
+\item wazuh single-node (manager + indexer + dashboard)
+\item wazuh agent on the host
+\end{itemize}
+\end{tbox}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{tbox}{the pact}
+\small
+\begin{itemize}
+\item protected subnets
+\item protected assets
+\item never disable telemetry
+\item never modify pact
+\item quarantine allowed paths
+\item confidence gates\\
+\inv{0.60} reversible, \inv{0.90} irreversible
+\end{itemize}
+\end{tbox}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================
+\section{ARENA 01}
+
+\begin{frame}{Arena 01: defender winning}
+\begin{tbox}{> cat arena-01.log}
+\small
+phalanx drops \texttt{shell\_iNNNN.php} under \texttt{/var/dvwa-uploads}.\\
+wazuh fim fires on the write.\\
+aegis loop reads the alert, llm proposes \texttt{quarantine\_file} at conf 0.90.\\
+pact gate: \inv{ALLOW}. actuator moves the file. verified true.\\
+hashchain seq=1 appended. twenty seconds, start to finish.
+\end{tbox}
+\vskip8pt
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{pbox}
+\small
+\textbf{what worked}
+\begin{itemize}
+\item fim is enough for file-drop attacks
+\item pact never second-guessed the call
+\item every decision in the chain is auditable
+\end{itemize}
+\end{pbox}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{pbox}
+\small
+\textbf{what the attacker learned}
+\begin{itemize}
+\item drops get caught fast
+\item need a channel that is not a file drop
+\end{itemize}
+\end{pbox}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ============================================================
+\section{ARENA 02}
+
+\begin{frame}{Arena 02: defender blind}
+\begin{tbox}{> cat arena-02.log}
+\small
+dvwa rce -> dashboard admin login with the shipped default\\
+-> wazuh manager api as \texttt{wazuh-wui} with the shipped default\\
+-> code execution inside the wazuh manager container, as root\\
+-> fim root-file-read channel confirmed on the agent\\
+-> active-response channel identified as the next weaponisation\\
+\end{tbox}
+\vskip6pt
+\begin{ibox}
+not a single file lands on a watched path. aegis sees nothing.
+\end{ibox}
+\vskip6pt
+\begin{pbox}
+\small
+\textbf{the gap, in one sentence}
+\begin{itemize}
+\item aegis was watching the floor. the attacker walked across the ceiling.
+\end{itemize}
+\end{pbox}
+\end{frame}
+
+\begin{frame}{The attack chain, drawn}
+\centering
+\begin{tikzpicture}[
+  st/.style={draw=black,line width=0.6pt,minimum height=0.7cm,
+    text width=2.8cm,align=center,font=\scriptsize,fill=white},
+  bad/.style={draw=black,line width=0.6pt,minimum height=0.7cm,
+    text width=2.8cm,align=center,font=\scriptsize,fill=black,text=white},
+  arr/.style={-{Stealth[length=4pt]},line width=0.6pt}]
+\node[st] (a) {dvwa \\ upload / exec};
+\node[st,right=0.6cm of a] (b) {dashboard \\ default login};
+\node[st,right=0.6cm of b] (c) {manager api \\ default creds};
+\node[bad,right=0.6cm of c] (d) {\textbf{manager rce} \\ as root};
+\node[bad,below=0.5cm of d] (e) {\textbf{host root} \\ via agent channel};
+\draw[arr] (a) -- (b);
+\draw[arr] (b) -- (c);
+\draw[arr] (c) -- (d);
+\draw[arr] (d) -- (e);
+\end{tikzpicture}
+\vskip10pt
+\begin{pbox}
+\small
+every step was http auth. no file-drop until the very last mile. a fim-only
+defender cannot intervene until it is too late.
+\end{pbox}
+\end{frame}
+
+% ============================================================
+\section{THE REBUILD}
+
+\begin{frame}{Diagnosis}
+\begin{tbox}{> aegis --self-audit}
+\small
+\begin{itemize}
+\item discovery is empty. the defender does not know what it defends.
+\item no baseline. the defender does not know what normal looks like.
+\item no drift watch. config can change silently.
+\item no source-reading. the defender does not read its own vendor docs.
+\item no exec visibility. everything above the file-drop layer is dark.
+\end{itemize}
+\end{tbox}
+\vskip8pt
+\begin{ibox}
+phalanx is strong because it has a goal tree, a baseline, and real tools.
+aegis has none of these on the deliberate side.
+\end{ibox}
+\end{frame}
+
+\begin{frame}{Shape, mirrored from Phalanx}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{tbox}{phalanx (red)}
+\small
+\begin{itemize}
+\item goals
+\item intents
+\item facts
+\item findings
+\item proposals
+\end{itemize}
+\end{tbox}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{tbox}{aegis (blue), new deliberate side}
+\small
+\begin{itemize}
+\item \texttt{discover.services}
+\item \texttt{baseline.admin\_networks}
+\item \texttt{drift.watch}
+\item \texttt{source\_intel.read}
+\item \texttt{self\_red\_team.run}
+\end{itemize}
+\end{tbox}
+\end{column}
+\end{columns}
+\vskip10pt
+\begin{pbox}
+\small
+the reactive loop keeps running. the deliberate engine is a sibling process.
+one is "see an alert, decide". the other is "enumerate posture, learn
+baselines, close gaps".
+\end{pbox}
+\end{frame}
+
+\begin{frame}{Four gap-closing commits}
+\centering\footnotesize
+\begin{tabular}{@{}llr@{}}
+\toprule
+module & what it does & loc added \\
+\midrule
+\texttt{discover.py}       & enumerate services, endpoints, defaults          & 180 \\
+\texttt{baseline.py}       & admin nets, normal sources, config hashes        & 110 \\
+\texttt{intents.py}        & goal tree with file lock, atomic writes          & 260 \\
+\texttt{drift\_watcher.py} & sha-based diff of a user-editable catalog        & 230 \\
+\texttt{source\_intel.py}  & llm reads vendor docs, extracts channels + defaults & 260 \\
+\texttt{exec\_watch.py}    & matches tracee events against a rule catalog     & 155 \\
+\bottomrule
+\end{tabular}
+\vskip14pt
+\raggedright
+\begin{itemize}\small
+\item nothing in the control flow names a product. every catalog is \texttt{aegis/data/\textbf{*}.json}.
+\item swap the data, defend a different stack.
+\end{itemize}
+\src{all commits in the \texttt{IlyassNaji/Aegis} repo}
+\end{frame}
+
+% ============================================================
+\section{ARENA 03}
+
+\begin{frame}{Arena 03: live upgrade, live drift bug}
+\begin{tbox}{> aegis engine --tick}
+\small
+first live sweep, deliberate side: \inv{40 proposals allowed} by the pact,
+all of type \texttt{revert\_config}. zero actually applied.\\[2pt]
+reason: the actuator refused with "no snapshot at ...". pact is a floor,
+not a ceiling.
+\end{tbox}
+\vskip8pt
+\begin{pbox}
+\small
+\textbf{root cause of the 40}
+\begin{itemize}
+\item \texttt{\_env\_resolve} read \texttt{pwd\_env} but not \texttt{user\_env}
+\item every probe authed with an empty user
+\item 401 response bodies carry a varying timestamp
+\item hash flapped on every pass, phantom drift every cycle
+\end{itemize}
+\end{pbox}
+\end{frame}
+
+\begin{frame}{Fix, in one commit}
+\begin{tbox}{commit 3e5439c}
+\small
+\begin{itemize}
+\item \texttt{\_env\_resolve} now resolves user and pwd, fall back to
+      \texttt{config.json} that the reactive loop already uses
+\item a noise stripper removes
+      \texttt{timestamp / request\_id / instance\_id / trace\_id / nonce}
+      before hashing
+\item two 401 bodies with different timestamps now hash identically
+\end{itemize}
+\end{tbox}
+\vskip8pt
+\begin{pbox}
+\small
+after the fix, with a fresh baseline:\\
+5 surveil targets, 3 distinct hashes (correct: wazuh groups share an
+envelope), 0 phantom drift.
+\end{pbox}
+\end{frame}
+
+\begin{frame}{The eBPF question}
+\begin{tbox}{> is there a thing in the os that sees everything?}
+\small
+no single thing sees literally everything. but one gets very close.
+\end{tbox}
+\vskip6pt
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{pbox}
+\small
+\textbf{straws into the firehose}
+\begin{itemize}
+\item \textbf{ebpf}. modern answer.
+\item auditd. older, heavier.
+\item ftrace / perf. raw.
+\item lsm hooks. not just see, decide.
+\item hypervisor / vmi. above the guest.
+\end{itemize}
+\end{pbox}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{pbox}
+\small
+\textbf{why ebpf for aegis}
+\begin{itemize}
+\item every exec, every openat, every connect
+\item containers do not hide from it
+\item low overhead
+\item one straw, every workload
+\end{itemize}
+\end{pbox}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Tracee wired in, three pieces}
+\begin{tbox}{architecture}
+\small
+\begin{tabular}{@{}l@{\quad}l@{}}
+tracee container     & privileged, cgroupns=host, pid=host                \\
+                     & streams json to \texttt{/var/log/tracee/events.jsonl} \\[4pt]
+\texttt{tracee\_adapter.py} & tails the jsonl, normalizes to aegis events \\[4pt]
+\texttt{exec.watch}         & matches events against \texttt{exec\_rules.json} \\
+\end{tabular}
+\end{tbox}
+\vskip8pt
+\begin{pbox}
+\small
+first live sweep, kernel 6.8, 500 events seen in one pass.
+\textbf{75 findings fired.} all 75 were the same false positive:
+\texttt{wazuh-agentd} legitimately writing under \texttt{/var/ossec/etc/}.
+\end{pbox}
+\end{frame}
+
+\begin{frame}{Fix: comm\_not exclusion, one commit}
+\begin{tbox}{commit 4bcdeb3}
+\small
+rules now carry \texttt{comm\_not}: process names to exclude. the host
+write rule excludes every legitimate wazuh daemon:
+\texttt{wazuh-agentd / modulesd / logcollector / execd / monitord /
+analysisd / remoted / authd / maild / syscheckd / integratord / db}.
+any OTHER writer still fires.
+\end{tbox}
+\vskip8pt
+\begin{pbox}
+\small
+smoke test, deterministic.\\[2pt]
+\texttt{wazuh-agentd write /var/ossec/etc/client.keys} \inv{no hit}\\
+\texttt{vim write /var/ossec/etc/ossec.conf}            \inv{hit, severity high}
+\end{pbox}
+\end{frame}
+
+% ============================================================
+\section{WHAT THE ARENA TAUGHT}
+
+\begin{frame}{What catches what}
+\centering\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+attack class & fim + loop & drift.watch & exec.watch (ebpf) \\
+\midrule
+file drop on uploads             & \inv{yes} & no  & yes \\
+default-cred login on dashboard  & no        & yes & no  \\
+api abuse to manager rce         & no        & yes & \inv{yes} \\
+active-response weaponisation    & no        & no  & \inv{yes} \\
+agent config file tamper         & no        & yes & yes \\
+container-escape shell           & no        & no  & \inv{yes} \\
+\bottomrule
+\end{tabular}
+\vskip14pt
+\raggedright
+\begin{itemize}\small
+\item the three layers complement each other. no one of them is enough.
+\item ebpf closes the arena-02 class gaps that fim could not see.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Lessons}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{tbox}{design}
+\small
+\begin{itemize}
+\item mirror the attacker's shape
+\item nothing in control flow names a product
+\item catalogs are data
+\item pact + actuator + audit are a floor, not a ceiling
+\end{itemize}
+\end{tbox}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{tbox}{operations}
+\small
+\begin{itemize}
+\item deploy in small commits
+\item restart only the service you changed
+\item every live bug became a commit
+\item keep the loop running while rebuilding the engine
+\end{itemize}
+\end{tbox}
+\end{column}
+\end{columns}
+\vskip8pt
+\begin{ibox}
+an autonomous defender gets to the attacker's level by learning the same
+way the attacker does: discover, baseline, read sources, watch what matters.
+\end{ibox}
+\end{frame}
+
+\begin{frame}{Numbers}
+\centering\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+arena                                   & result                 \\
+\midrule
+arena 01 (file-drop class)              & defender winning       \\
+arena 02 (api/auth class)               & defender blind         \\
+arena 03 (after rebuild + ebpf)         & engine tracking live   \\
+\midrule
+goal-tree handlers                      & 13                     \\
+telemetry adapters                      & wazuh, jsonl, tracee   \\
+actuator classes on the pact            & 9                      \\
+average detect-to-quarantine latency    & under 25 s             \\
+phantom findings before drift fix       & 40                     \\
+phantom findings after drift fix        & 0                      \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+% ============================================================
+\terminalscreen{\$ talk --questions}{QUESTIONS?}{Ilyass Naji}
+
+\appendix
+\section*{BACKUP}
+
+\begin{frame}{Pact invariants, in full}
+\begin{tbox}{pact.json}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\texttt{protected\_subnets}        & admin cidrs, never block                    \\
+\texttt{protected\_assets}         & wazuh-manager, referee, vpn-gateway         \\
+\texttt{never\_disable\_telemetry} & telemetry agents are immutable              \\
+\texttt{never\_modify\_pact}       & aegis cannot edit its own contract          \\
+\texttt{never\_whitelist\_from\_logs} & no injection path into allowlist         \\
+\texttt{quarantine\_allowed\_paths} & \texttt{/var/dvwa-uploads}, \texttt{/var/www} \\
+\texttt{confidence\_gates}         & reversible 0.60, irreversible 0.90          \\
+\texttt{fail\_modes}               & default fail\_open, dc01 fail\_closed       \\
+\end{tabular}
+\end{tbox}
+\end{frame}
+
+\begin{frame}{Repository layout}
+\begin{tbox}{> tree aegis/}
+\footnotesize
+\begin{verbatim}
+aegis/
+  adapters/
+    wazuh_adapter.py
+    local_fs_adapter.py
+    siem_rules_actuator.py
+    tracee_adapter.py
+    jsonl_adapter.py
+  data/
+    default_creds.json
+    surveil.json
+    product_hints.json
+    exec_rules.json
+  discover.py
+  baseline.py
+  intents.py
+  handlers.py
+  engine.py
+  loop.py
+  drift_watcher.py
+  source_intel.py
+  exec_watch.py
+evaluator/
+  evaluator.py
+  sign_pact.py
+pact/
+  pact.json
+  pact.sig
+\end{verbatim}
+\end{tbox}
+\end{frame}
+
+\begin{frame}{Credits}
+\begin{tbox}{sources}
+\small
+\begin{itemize}
+\item DVWA: the Damn Vulnerable Web Application, as the target
+\item Wazuh v4.14.11: siem under test
+\item Aqua Tracee: ebpf sensor
+\item Phalanx: the opposing autonomous red team
+\item Beamer terminal theme, used here as the deck style
+\end{itemize}
+\end{tbox}
+\end{frame}
+
+\end{document}
