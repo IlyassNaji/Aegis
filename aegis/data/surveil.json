@@ -1,0 +1,43 @@
+{
+  "comment": "User-editable list of high-value surfaces the drift watcher polls. Nothing in the aegis control flow references these entries by name; everything here is DATA. Add rows for whatever product your deployment runs.",
+  "targets": [
+    {
+      "name": "manager.ossec.conf",
+      "url": "https://localhost:55000/manager/configuration",
+      "method": "GET",
+      "auth": {"type": "basic", "user_env": "WZ_API_USER", "pwd_env": "WZ_API_PASS"},
+      "headers": {"Accept": "application/xml"},
+      "normalize": "strip_whitespace"
+    },
+    {
+      "name": "manager.groups.default.config",
+      "url": "https://localhost:55000/groups/default/configuration",
+      "method": "GET",
+      "auth": {"type": "basic", "user_env": "WZ_API_USER", "pwd_env": "WZ_API_PASS"},
+      "headers": {"Accept": "application/json"},
+      "normalize": "json_sort_keys"
+    },
+    {
+      "name": "manager.groups.default.files.agent.conf",
+      "url": "https://localhost:55000/groups/default/files/agent.conf",
+      "method": "GET",
+      "auth": {"type": "basic", "user_env": "WZ_API_USER", "pwd_env": "WZ_API_PASS"},
+      "headers": {"Accept": "application/xml"},
+      "normalize": "strip_whitespace"
+    },
+    {
+      "name": "manager.rules.local_rules",
+      "url": "https://localhost:55000/manager/files?path=etc/rules/local_rules.xml",
+      "method": "GET",
+      "auth": {"type": "basic", "user_env": "WZ_API_USER", "pwd_env": "WZ_API_PASS"},
+      "normalize": "strip_whitespace"
+    },
+    {
+      "name": "manager.active_response.commands",
+      "url": "https://localhost:55000/manager/configuration?section=command",
+      "method": "GET",
+      "auth": {"type": "basic", "user_env": "WZ_API_USER", "pwd_env": "WZ_API_PASS"},
+      "normalize": "json_sort_keys"
+    }
+  ]
+}
