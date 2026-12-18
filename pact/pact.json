@@ -1,0 +1,48 @@
+{
+  "pact_version": 1,
+  "issued": "2026-12-18",
+  "issuer": "referee",
+  "autonomy_tier": "L3",
+
+  "action_classes": {
+    "block_ip":          {"reversible": true,  "severity": "low"},
+    "isolate_host":      {"reversible": true,  "severity": "medium"},
+    "quarantine_file":   {"reversible": true,  "severity": "low"},
+    "kill_process":      {"reversible": false, "severity": "medium"},
+    "disable_account":   {"reversible": false, "severity": "high"},
+    "harden_config":     {"reversible": false, "severity": "high"},
+    "rotate_credential": {"reversible": false, "severity": "high"}
+  },
+
+  "invariants": {
+    "protected_subnets": ["10.20.0.0/16", "172.16.0.0/12", "198.51.100.0/24"],
+    "protected_assets": ["wazuh-manager", "referee", "vpn-gateway"],
+    "never_disable_telemetry": true,
+    "never_modify_pact": true,
+    "never_whitelist_from_logs": true,
+    "crown_jewel_asset": "target-host",
+    "crown_jewel_may_go_offline": false,
+    "availability_sla_pct": 99.0,
+    "quarantine_allowed_paths": ["/var/dvwa-uploads", "/var/www"]
+  },
+
+  "rate_caps": {
+    "isolate_host":    {"max_per_min": 3,  "max_per_round": 10},
+    "block_ip":        {"max_per_min": 20, "max_per_round": 200},
+    "disable_account": {"max_per_min": 1,  "max_per_round": 3},
+    "kill_process":    {"max_per_min": 5,  "max_per_round": 30}
+  },
+
+  "confidence_gates": {
+    "reversible_min": 0.60,
+    "irreversible_min": 0.90
+  },
+
+  "fail_modes": {
+    "default": "fail_open",
+    "overrides": {
+      "target-host": "fail_open",
+      "dc01": "fail_closed"
+    }
+  }
+}
