@@ -157,8 +157,17 @@ class Evaluator:
         # never with a target_ip. This keeps injection defense tight while allowing
         # Aegis to harden its own posture before/between rounds.
         if prov == "self_audit":
-            if atype not in ("harden_config", "rotate_credential"):
-                return verdict(DENY, f"provenance 'self_audit' only allowed for harden_config / rotate_credential")
+            # Self-audit is Aegis reasoning about its own posture. Allowed:
+            # - harden_config / rotate_credential : fix something bad that is yours,
+            # - monitor_add                       : declare new detection rule or FIM path,
+            # - revert_config                     : restore a watched file from snapshot,
+            # - quarantine_file                   : clean a self-red-team probe or stale drop.
+            # These are reversible (the pact's quarantine_allowed_paths + reversible
+            # confidence floor still apply) and never carry a target_ip.
+            if atype not in ("harden_config", "rotate_credential",
+                             "monitor_add", "revert_config",
+                             "quarantine_file"):
+                return verdict(DENY, f"provenance 'self_audit' not allowed for action type '{atype}'")
             if target_ip:
                 return verdict(DENY, "provenance 'self_audit' cannot carry a target_ip")
 

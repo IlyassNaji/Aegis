@@ -11,7 +11,9 @@
     "kill_process":      {"reversible": false, "severity": "medium"},
     "disable_account":   {"reversible": false, "severity": "high"},
     "harden_config":     {"reversible": false, "severity": "high"},
-    "rotate_credential": {"reversible": false, "severity": "high"}
+    "rotate_credential": {"reversible": false, "severity": "high"},
+    "monitor_add":       {"reversible": true,  "severity": "low"},
+    "revert_config":     {"reversible": true,  "severity": "medium"}
   },
 
   "invariants": {
