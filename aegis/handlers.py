@@ -25,6 +25,7 @@ from . import baseline
 from . import intents
 from . import drift_watcher
 from . import source_intel
+from . import exec_watch
 
 
 # --------------------------- helpers -------------------------------------
@@ -299,3 +300,4 @@ def register_all() -> None:
     intents.register("discover.defaults", h_discover_services)
     intents.register("drift.watch", drift_watcher.h_drift_check)
     intents.register("source_intel.read", source_intel.h_source_intel)
+    intents.register("exec.watch", exec_watch.h_exec_watch)
