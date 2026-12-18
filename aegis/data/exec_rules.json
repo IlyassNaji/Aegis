@@ -1,0 +1,48 @@
+{
+  "comment": "User-editable rules the exec-watch handler evaluates against each tracee event. Nothing in the aegis control flow references these entries by name; everything here is DATA. Each rule matches on image or comm patterns and declares whether the match should be flagged as suspicious. Add rows for whatever product your deployment runs.",
+  "rules": [
+    {
+      "name": "wazuh-manager.unexpected-shell",
+      "image_match": "wazuh/wazuh-manager",
+      "event": "sched_process_exec",
+      "comm_any": ["sh", "bash", "dash", "zsh", "nc", "ncat", "curl",
+                    "wget", "python", "python3", "perl", "ruby", "php",
+                    "socat", "chattr"],
+      "severity": "critical",
+      "rationale": "A Wazuh manager container does not spawn interactive shells or network tools in normal operation. Any exec of these inside the manager cgroup is almost certainly abuse of the manager API or active-response channel."
+    },
+    {
+      "name": "wazuh-dashboard.unexpected-shell",
+      "image_match": "wazuh/wazuh-dashboard",
+      "event": "sched_process_exec",
+      "comm_any": ["sh", "bash", "dash", "zsh", "nc", "ncat", "curl",
+                    "wget", "socat"],
+      "severity": "critical",
+      "rationale": "The dashboard container runs a node/opensearch-dashboards process and nothing else. An exec of a shell or net tool here means the dashboard web shell has been weaponised."
+    },
+    {
+      "name": "dvwa-container.privilege-tooling",
+      "image_match": "vulnerables/web-dvwa",
+      "event": "sched_process_exec",
+      "comm_any": ["su", "sudo", "pkexec", "chattr", "setcap"],
+      "severity": "high",
+      "rationale": "DVWA's apache runs as www-data and never legitimately escalates. These binaries signal a local-root attempt."
+    },
+    {
+      "name": "any-container.connect-outbound-root",
+      "image_match": "*",
+      "event": "security_socket_connect",
+      "uid_is": 0,
+      "severity": "medium",
+      "rationale": "Outbound connect() by uid 0 inside a container is rare for Wazuh/DVWA workloads and matches shell-callback behaviour."
+    },
+    {
+      "name": "host.suspicious-write-under-ossec-etc",
+      "image_match": "host",
+      "event": "security_file_open",
+      "pathname_contains": "/var/ossec/etc/",
+      "severity": "high",
+      "rationale": "Wazuh manager configuration lives here. A host-side write usually means a manager container escape or sidecar tampering."
+    }
+  ]
+}
