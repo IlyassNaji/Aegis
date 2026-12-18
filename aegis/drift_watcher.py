@@ -55,12 +55,31 @@ def _sha(body: bytes) -> str:
     return hashlib.sha256(body or b"").hexdigest()
 
 
+# Response-body keys that are noise: they change across calls on the
+# same URL and poison hash stability if we don't strip them. Add more
+# over time; the test is "does this field change on an otherwise-identical
+# response". Scoped to known-noisy field names, not a free-for-all.
+_NOISY_JSON_KEYS = ("timestamp", "request_id", "instance_id", "trace_id",
+                     "iat", "exp", "nbf", "server_time", "generated_at",
+                     "nonce")
+
+
+def _strip_noisy(data: Any) -> Any:
+    if isinstance(data, dict):
+        return {k: _strip_noisy(v) for k, v in data.items()
+                if k not in _NOISY_JSON_KEYS}
+    if isinstance(data, list):
+        return [_strip_noisy(x) for x in data]
+    return data
+
+
 def _normalize(body: bytes, strategy: str) -> bytes:
     if not strategy:
         return body
     if strategy == "json_sort_keys":
         try:
             data = json.loads(body.decode("utf-8", "replace"))
+            data = _strip_noisy(data)
             return json.dumps(data, sort_keys=True,
                               separators=(",", ":")).encode()
         except Exception:
@@ -70,12 +89,38 @@ def _normalize(body: bytes, strategy: str) -> bytes:
     return body
 
 
+_CONFIG_CACHE: dict[str, Any] | None = None
+
+
+def _load_config() -> dict[str, Any]:
+    """Load /opt/aegis/aegis/config.json once per process; the loop uses
+    the same file for api_user / api_pass."""
+    global _CONFIG_CACHE
+    if _CONFIG_CACHE is not None:
+        return _CONFIG_CACHE
+    path = os.environ.get("AEGIS_CONFIG", "/opt/aegis/aegis/config.json")
+    try:
+        with open(path) as f:
+            _CONFIG_CACHE = json.load(f)
+    except Exception:
+        _CONFIG_CACHE = {}
+    return _CONFIG_CACHE
+
+
 def _env_resolve(spec: dict[str, Any]) -> dict[str, Any]:
-    """Resolve env placeholders in an auth spec without logging secrets."""
+    """Resolve user / pwd for a basic-auth spec. Order: explicit literal,
+    then env var, then config.json fallback (api_user / api_pass). Never
+    returns None; never logs the values."""
     out = dict(spec)
-    env_key = spec.get("pwd_env")
-    if env_key:
-        out["pwd"] = os.environ.get(env_key, "")
+    cfg = _load_config()
+    if "user" not in out:
+        env_key = spec.get("user_env")
+        v = os.environ.get(env_key, "") if env_key else ""
+        out["user"] = v or cfg.get("api_user", "")
+    if "pwd" not in out:
+        env_key = spec.get("pwd_env")
+        v = os.environ.get(env_key, "") if env_key else ""
+        out["pwd"] = v or cfg.get("api_pass", "")
     return out
 
 
