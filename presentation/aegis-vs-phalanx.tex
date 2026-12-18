@@ -132,6 +132,26 @@ the audit chain. the referee holds the pact; neither side gets to edit it.
 \end{columns}
 \end{frame}
 
+\begin{frame}{The target, on the wire}
+\begin{columns}[T]
+\begin{column}{0.54\textwidth}
+\centering
+\includegraphics[width=\textwidth]{images/azure-vm.png}
+\end{column}
+\begin{column}{0.42\textwidth}
+\centering
+\includegraphics[width=\textwidth]{images/wazuh-dashboard.png}
+\end{column}
+\end{columns}
+\vskip8pt
+\begin{pbox}
+\small
+left: \texttt{aegis-node}, standard\_b4ms in switzerland north, public ip
+203.0.113.10. right: the live wazuh threat-hunting dashboard, 211
+alerts in a 30-minute window, mostly sca and ossec groups.
+\end{pbox}
+\end{frame}
+
 % ============================================================
 \section{ARENA 01}
 
@@ -168,6 +188,19 @@ hashchain seq=1 appended. twenty seconds, start to finish.
 \end{pbox}
 \end{column}
 \end{columns}
+\end{frame}
+
+\begin{frame}{Arena 01, on the wire}
+\centering
+\includegraphics[width=0.78\textwidth]{images/arena01-audit-chain.png}
+\vskip4pt
+\begin{pbox}
+\footnotesize
+the audit hashchain, raw. \texttt{seq=1-2} quarantine the dropped webshells
+at \inv{conf 0.9}. \texttt{seq=3-6} \inv{DENY} block\_ip on 198.51.100.0/24:
+that subnet is the admin network, protected by the pact, so the brain's
+own proposal gets refused by its own gate.
+\end{pbox}
 \end{frame}
 
 % ============================================================
@@ -221,6 +254,42 @@ every step to manager rce was http auth, with no file on a watched path.
 a fim-only defender had nothing to react to. the last hop to the host was
 still being worked when the run was stopped.
 \end{pbox}
+\end{frame}
+
+\begin{frame}{Arena 02, on the wire}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{images/arena02-vuln-1309.png}
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{images/arena02-defaults.png}
+\end{column}
+\end{columns}
+\vskip8pt
+\begin{pbox}
+\small
+phalanx's own confirmed-vulnerability feed. \inv{\#1309}: authenticated
+wazuh api access runs arbitrary commands as root inside the manager
+container, by replacing \texttt{ossec.conf} via \texttt{PUT /manager/
+configuration} and restarting. \inv{\#1303} and \inv{\#1300}: the shipped
+default credentials are what got it there.
+\end{pbox}
+\src{Phalanx broadcast feed, task 27}
+\end{frame}
+
+\begin{frame}{Arena 02, the goal tree behind it}
+\centering
+\includegraphics[width=0.74\textwidth]{images/arena02-chain-graph.png}
+\vskip6pt
+\begin{pbox}
+\small
+phalanx's exploration graph: goal, then intent, then fact, then
+vulnerability, chained. each node is checkable. this is the shape
+aegis's deliberate side was rebuilt to mirror.
+\end{pbox}
+\src{Phalanx exploration graph, task 26}
 \end{frame}
 
 % ============================================================
@@ -277,6 +346,19 @@ aegis has none of these on the deliberate side.
 the reactive loop keeps running. the deliberate engine is a sibling process.
 one is "see an alert, decide". the other is "enumerate posture, learn
 baselines, close gaps".
+\end{pbox}
+\end{frame}
+
+\begin{frame}{What phalanx's reasoning actually looks like}
+\centering
+\includegraphics[width=0.74\textwidth]{images/phalanx-worker-session.png}
+\vskip4pt
+\begin{pbox}
+\footnotesize
+a live worker session: bash, read a source file, think, bash again.
+every step is a tool call the planner can check. this loop, run
+concurrently across many intents, is where phalanx's speed comes from.
+aegis's engine.py runs the same discipline on the defend side.
 \end{pbox}
 \end{frame}
 
