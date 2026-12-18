@@ -70,6 +70,10 @@ def _seed_if_empty() -> None:
                             "baseline.normal_sources")
         intents.add_intent(t, g2, "Hash critical config files",
                             "baseline.normal_configs")
+        intents.add_intent(t, g2, "Watch surveil catalog for drift",
+                            "drift.watch")
+        intents.add_intent(t, g1, "Read product sources (channels, defaults)",
+                            "source_intel.read")
         intents.add_intent(t, g4, "Self red-team: prove detection coverage",
                             "self_red_team.run")
 

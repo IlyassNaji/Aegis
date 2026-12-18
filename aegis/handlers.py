@@ -23,6 +23,8 @@ from typing import Any
 from . import discover
 from . import baseline
 from . import intents
+from . import drift_watcher
+from . import source_intel
 
 
 # --------------------------- helpers -------------------------------------
@@ -295,3 +297,5 @@ def register_all() -> None:
     # aliased so a pre-seeded tree still schedules
     intents.register("discover.endpoints", h_discover_services)
     intents.register("discover.defaults", h_discover_services)
+    intents.register("drift.watch", drift_watcher.h_drift_check)
+    intents.register("source_intel.read", source_intel.h_source_intel)
