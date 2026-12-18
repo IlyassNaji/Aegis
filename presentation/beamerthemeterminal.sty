@@ -1,0 +1,213 @@
+% beamerthemeterminal.sty
+% Retro, monospaced, black-and-white Beamer theme.
+% Implements: tbox, pbox, ibox, \inv, \src, \terminalcursor,
+% \terminalfootprefix, \terminalwindow, \terminalshell, \terminalscreen.
+
+\mode<presentation>
+
+\RequirePackage{tikz}
+\RequirePackage{xcolor}
+\RequirePackage[most]{tcolorbox}
+\usetikzlibrary{calc,shadows}
+
+% ---- options --------------------------------------------------------------
+\newif\if@term@sectionpages\@term@sectionpagestrue
+\newif\if@term@progressbar\@term@progressbartrue
+\DeclareOptionBeamer{nosectionpages}{\@term@sectionpagesfalse}
+\DeclareOptionBeamer{noprogressbar}{\@term@progressbarfalse}
+\ProcessOptionsBeamer
+
+% ---- fonts: mono everywhere ------------------------------------------------
+\renewcommand{\familydefault}{\ttdefault}
+
+% ---- colors: pure b/w ------------------------------------------------------
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{frametitle}{fg=black,bg=white}
+\setbeamercolor{title}{fg=black,bg=white}
+\setbeamercolor{subtitle}{fg=black,bg=white}
+\setbeamercolor{author}{fg=black,bg=white}
+\setbeamercolor{date}{fg=black,bg=white}
+\setbeamercolor{institute}{fg=black,bg=white}
+\setbeamercolor{structure}{fg=black}
+\setbeamercolor{alerted text}{fg=black}
+\setbeamercolor{block title}{fg=white,bg=black}
+\setbeamercolor{block body}{fg=black,bg=white}
+\setbeamercolor{block title alerted}{fg=white,bg=black}
+\setbeamercolor{block body alerted}{fg=black,bg=white}
+\setbeamercolor{block title example}{fg=white,bg=black}
+\setbeamercolor{block body example}{fg=black,bg=white}
+\setbeamercolor{itemize item}{fg=black}
+\setbeamercolor{itemize subitem}{fg=black}
+\setbeamercolor{itemize subsubitem}{fg=black}
+\setbeamercolor{enumerate item}{fg=black}
+\setbeamercolor{section in toc}{fg=black}
+\setbeamercolor{section number projected}{fg=white,bg=black}
+
+% ---- fonts -----------------------------------------------------------------
+\setbeamerfont{title}{family=\ttfamily,size=\Large,series=\bfseries}
+\setbeamerfont{subtitle}{family=\ttfamily,size=\normalsize,series=\mdseries}
+\setbeamerfont{author}{family=\ttfamily,size=\small}
+\setbeamerfont{date}{family=\ttfamily,size=\small}
+\setbeamerfont{frametitle}{family=\ttfamily,size=\large,series=\bfseries}
+\setbeamerfont{block title}{family=\ttfamily,series=\bfseries}
+\setbeamerfont{footline}{family=\ttfamily,size=\scriptsize}
+
+% ---- hide beamer chrome ----------------------------------------------------
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{sections/subsections in toc}[square]
+
+% ---- bullets: ">" + "--" ---------------------------------------------------
+\setbeamertemplate{itemize item}{\textbf{>}}
+\setbeamertemplate{itemize subitem}{--}
+\setbeamertemplate{itemize subsubitem}{--}
+\setbeamertemplate{enumerate item}{[\insertenumlabel]}
+\setbeamertemplate{enumerate subitem}{[\insertenumlabel.\insertsubenumlabel]}
+
+% ---- alert = bold, not colour ---------------------------------------------
+\renewcommand<>\alert[1]{\only#2{\textbf{#1}}}
+
+% ---- inverse-video inline --------------------------------------------------
+\newcommand{\inv}[1]{%
+  \tikz[baseline=(X.base)]
+    \node[inner xsep=3pt, inner ysep=1pt, fill=black, text=white,
+          rectangle, rounded corners=0pt] (X) {\strut #1};}
+
+% ---- terminal cursor (filled block) ---------------------------------------
+\newcommand{\terminalcursor}{%
+  \tikz[baseline=-0.5ex]\node[inner sep=0pt, fill=black,
+    minimum width=0.55em, minimum height=1.1ex] {};}
+
+% ---- source caption, bottom right ------------------------------------------
+\newcommand{\src}[1]{%
+  \begin{tikzpicture}[overlay, remember picture]
+    \node[anchor=south east, font=\ttfamily\scriptsize, inner sep=8pt,
+          text=black!70]
+      at ($(current page.south east)+(0,0.55cm)$) {#1};
+  \end{tikzpicture}}
+
+% ---- tbox: titled window with hard drop shadow -----------------------------
+\newtcolorbox{tbox}[1]{%
+  enhanced,
+  colback=white,
+  colframe=black,
+  boxrule=0.8pt,
+  arc=0pt, outer arc=0pt,
+  title={\ttfamily\bfseries #1},
+  coltitle=white,
+  colbacktitle=black,
+  attach boxed title to top left={xshift=0mm, yshift=0mm},
+  boxed title style={colback=black, colframe=black, arc=0pt,
+                     outer arc=0pt, boxrule=0pt},
+  top=10pt, bottom=5pt, left=6pt, right=6pt,
+  drop shadow={black!80,xshift=2.5pt,yshift=-2.5pt},
+  before skip=4pt, after skip=4pt,
+}
+
+% ---- pbox: same panel, no title bar ---------------------------------------
+\newtcolorbox{pbox}{%
+  enhanced,
+  colback=white,
+  colframe=black,
+  boxrule=0.8pt,
+  arc=0pt, outer arc=0pt,
+  top=5pt, bottom=5pt, left=6pt, right=6pt,
+  drop shadow={black!80,xshift=2.5pt,yshift=-2.5pt},
+  before skip=4pt, after skip=4pt,
+}
+
+% ---- ibox: inverse-video banner, no border --------------------------------
+\newtcolorbox{ibox}{%
+  enhanced,
+  colback=black, colupper=white, colframe=black,
+  boxrule=0pt, arc=0pt, outer arc=0pt,
+  top=4pt, bottom=4pt, left=6pt, right=6pt,
+  fontupper=\ttfamily,
+  before skip=4pt, after skip=4pt,
+}
+
+% ---- theme hooks user sets in the preamble --------------------------------
+\def\terminal@footprefix{demo}
+\def\terminal@window{talk.tex}
+\def\terminal@shell{\$ echo hello}
+\newcommand{\terminalfootprefix}[1]{\gdef\terminal@footprefix{#1}}
+\newcommand{\terminalwindow}[1]{\gdef\terminal@window{#1}}
+\newcommand{\terminalshell}[1]{\gdef\terminal@shell{#1}}
+
+% ---- footer: "<prefix> :: <shorttitle>    [fr/total]"
+\defbeamertemplate*{footline}{terminal}{%
+  \leavevmode%
+  \hbox{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.2ex,
+                         leftskip=1.5ex,rightskip=1.5ex]{footline}%
+    {\ttfamily\scriptsize\terminal@footprefix\ ::\ \insertshorttitle}%
+    \hfill%
+    {\ttfamily\scriptsize [\insertframenumber/\inserttotalframenumber]}%
+  \end{beamercolorbox}}%
+}
+
+% ---- frame title: "> <title>" + rule
+\defbeamertemplate*{frametitle}{terminal}{%
+  \vspace{4pt}%
+  {\ttfamily\large\bfseries\strut > \insertframetitle}\\[-6pt]
+  \noindent\rule{\textwidth}{0.6pt}%
+}
+
+% ---- title page: a "window" with a bar showing \terminal@window ----------
+\newcommand{\terminal@ifnonempty}[2]{%
+  \edef\terminal@tmp{#1}%
+  \ifx\terminal@tmp\@empty\else #2\fi}
+
+\defbeamertemplate*{title page}{terminal}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (nw) at ($(current page.north west)+(1cm,-0.9cm)$);
+    \coordinate (se) at ($(current page.south east)+(-1cm,0.9cm)$);
+    % hard drop shadow, then the window body
+    \fill[black!80] ($(nw)+(0.13cm,-0.13cm)$) rectangle ($(se)+(0.13cm,-0.13cm)$);
+    \filldraw[fill=white,draw=black,line width=0.8pt] (nw) rectangle (se);
+    % title bar
+    \fill[black] (nw) rectangle ($(nw -| se)+(0,-0.55cm)$);
+    \node[anchor=west,text=white,font=\ttfamily\small]
+      at ($(nw)+(0.25cm,-0.275cm)$) {\terminal@window};
+    % fake shell session
+    \node[anchor=north west,align=left,text width=12.4cm,
+          font=\ttfamily\footnotesize]
+      at ($(nw)+(0.35cm,-0.95cm)$) {\terminal@shell};
+    % title block, bottom left inside the window
+    \node[anchor=south west,align=left,text width=12.4cm,font=\ttfamily]
+      at ($(nw |- se)+(0.35cm,0.35cm)$) {%
+        {\Large\bfseries\inserttitle}\\[3pt]
+        \terminal@ifnonempty{\insertsubtitle}{{\normalsize\insertsubtitle}\\[4pt]}%
+        {\small\insertauthor}\\
+        \terminal@ifnonempty{\insertinstitute}{{\small\insertinstitute}\\}%
+        {\small\insertdate}%
+      };
+  \end{tikzpicture}%
+}
+
+% ---- section page: "## NN. <SECTION>" on an otherwise plain frame --------
+\if@term@sectionpages
+  \AtBeginSection[]{%
+    \begin{frame}[plain,noframenumbering]
+      \vfill
+      \begin{tikzpicture}[remember picture, overlay]
+        \node[anchor=center, font=\ttfamily\Huge\bfseries]
+          at (current page.center)
+          {\#\#\ \thesection.\ \insertsectionhead};
+      \end{tikzpicture}
+      \vfill
+    \end{frame}}
+\fi
+
+% ---- \terminalscreen{prompt}{big}{byline} -------------------------
+\newcommand{\terminalscreen}[3]{%
+  \begin{frame}[plain,noframenumbering]
+    \vfill
+    \begin{center}
+      {\ttfamily #1}\\[22pt]
+      \inv{\Huge\ttfamily\bfseries\strut\ \ #2\ \ }\\[22pt]
+      {\ttfamily\small #3}
+    \end{center}
+    \vfill
+  \end{frame}}
+
+\mode<all>

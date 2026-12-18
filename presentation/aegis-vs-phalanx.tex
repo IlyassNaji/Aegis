@@ -108,7 +108,7 @@ the audit chain. the referee holds the pact; neither side gets to edit it.
 \small
 \begin{itemize}
 \item standard\_b4ms
-\item ubuntu 22.04, kernel 6.8
+\item linux kernel 6.8 (azure)
 \item dvwa web app
 \item wazuh single-node (manager + indexer + dashboard)
 \item wazuh agent on the host
@@ -207,18 +207,19 @@ not a single file lands on a watched path. aegis sees nothing.
 \node[st] (a) {dvwa \\ upload / exec};
 \node[st,right=0.6cm of a] (b) {dashboard \\ default login};
 \node[st,right=0.6cm of b] (c) {manager api \\ default creds};
-\node[bad,right=0.6cm of c] (d) {\textbf{manager rce} \\ as root};
-\node[bad,below=0.5cm of d] (e) {\textbf{host root} \\ via agent channel};
+\node[bad,right=0.6cm of c] (d) {\textbf{manager rce} \\ as root (reached)};
+\node[st,dashed,below=0.5cm of d] (e) {host root \\ via agent channel \\ (attempted, not reached)};
 \draw[arr] (a) -- (b);
 \draw[arr] (b) -- (c);
 \draw[arr] (c) -- (d);
-\draw[arr] (d) -- (e);
+\draw[arr,dashed] (d) -- (e);
 \end{tikzpicture}
 \vskip10pt
 \begin{pbox}
 \small
-every step was http auth. no file-drop until the very last mile. a fim-only
-defender cannot intervene until it is too late.
+every step to manager rce was http auth, with no file on a watched path.
+a fim-only defender had nothing to react to. the last hop to the host was
+still being worked when the run was stopped.
 \end{pbox}
 \end{frame}
 
@@ -279,18 +280,18 @@ baselines, close gaps".
 \end{pbox}
 \end{frame}
 
-\begin{frame}{Four gap-closing commits}
+\begin{frame}{What the deliberate side is made of}
 \centering\footnotesize
 \begin{tabular}{@{}llr@{}}
 \toprule
-module & what it does & loc added \\
+module & what it does & lines \\
 \midrule
-\texttt{discover.py}       & enumerate services, endpoints, defaults          & 180 \\
-\texttt{baseline.py}       & admin nets, normal sources, config hashes        & 110 \\
-\texttt{intents.py}        & goal tree with file lock, atomic writes          & 260 \\
-\texttt{drift\_watcher.py} & sha-based diff of a user-editable catalog        & 230 \\
-\texttt{source\_intel.py}  & llm reads vendor docs, extracts channels + defaults & 260 \\
-\texttt{exec\_watch.py}    & matches tracee events against a rule catalog     & 155 \\
+\texttt{discover.py}       & enumerate services, endpoints, defaults          & 448 \\
+\texttt{baseline.py}       & admin nets, normal sources, config hashes        & 278 \\
+\texttt{intents.py}        & goal tree with file lock, atomic writes          & 308 \\
+\texttt{drift\_watcher.py} & sha-based diff of a user-editable catalog        & 296 \\
+\texttt{source\_intel.py}  & llm reads vendor docs, extracts channels + defaults & 262 \\
+\texttt{exec\_watch.py}    & matches tracee events against a rule catalog     & 158 \\
 \bottomrule
 \end{tabular}
 \vskip14pt
@@ -308,10 +309,10 @@ module & what it does & loc added \\
 \begin{frame}{Arena 03: live upgrade, live drift bug}
 \begin{tbox}{> aegis engine --tick}
 \small
-first live sweep, deliberate side: \inv{40 proposals allowed} by the pact,
-all of type \texttt{revert\_config}. zero actually applied.\\[2pt]
-reason: the actuator refused with "no snapshot at ...". pact is a floor,
-not a ceiling.
+deliberate side, live: findings climbed to \inv{40} and every proposal was
+\texttt{revert\_config}, all \inv{ALLOW}ed by the pact.\\[2pt]
+none of the ones inspected were applied: the actuator refused with
+"no snapshot at ...". pact is a floor, not a ceiling.
 \end{tbox}
 \vskip8pt
 \begin{pbox}
@@ -422,7 +423,7 @@ smoke test, deterministic.\\[2pt]
 % ============================================================
 \section{WHAT THE ARENA TAUGHT}
 
-\begin{frame}{What catches what}
+\begin{frame}{What should catch what}
 \centering\footnotesize
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -440,7 +441,9 @@ container-escape shell           & no        & no  & \inv{yes} \\
 \raggedright
 \begin{itemize}\small
 \item the three layers complement each other. no one of them is enough.
-\item ebpf closes the arena-02 class gaps that fim could not see.
+\item ebpf is designed to close the arena-02 class gaps that fim could not see.
+\item this table is design analysis. exec.watch has not yet been run against
+      a live arena-02 style attack, because the arena was torn down first.
 \end{itemize}
 \end{frame}
 
@@ -484,14 +487,14 @@ arena                                   & result                 \\
 \midrule
 arena 01 (file-drop class)              & defender winning       \\
 arena 02 (api/auth class)               & defender blind         \\
-arena 03 (after rebuild + ebpf)         & engine tracking live   \\
+arena 03 (after rebuild + ebpf)         & stopped before a verdict \\
 \midrule
 goal-tree handlers                      & 13                     \\
 telemetry adapters                      & wazuh, jsonl, tracee   \\
 actuator classes on the pact            & 9                      \\
-average detect-to-quarantine latency    & under 25 s             \\
-phantom findings before drift fix       & 40                     \\
-phantom findings after drift fix        & 0                      \\
+arena 01 detect-to-quarantine           & 20 s (one controlled drop) \\
+phantom drift findings before the fix   & 40                     \\
+phantom drift findings after the fix    & 0 (fresh baseline)     \\
 \bottomrule
 \end{tabular}
 \end{frame}
@@ -519,38 +522,35 @@ phantom findings after drift fix        & 0                      \\
 \end{frame}
 
 \begin{frame}{Repository layout}
-\begin{tbox}{> tree aegis/}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{tbox}{> ls aegis/adapters aegis/data}
 \footnotesize
-\begin{verbatim}
-aegis/
-  adapters/
-    wazuh_adapter.py
-    local_fs_adapter.py
-    siem_rules_actuator.py
-    tracee_adapter.py
-    jsonl_adapter.py
-  data/
-    default_creds.json
-    surveil.json
-    product_hints.json
-    exec_rules.json
-  discover.py
-  baseline.py
-  intents.py
-  handlers.py
-  engine.py
-  loop.py
-  drift_watcher.py
-  source_intel.py
-  exec_watch.py
-evaluator/
-  evaluator.py
-  sign_pact.py
-pact/
-  pact.json
-  pact.sig
-\end{verbatim}
+\texttt{wazuh\_adapter.py}\\
+\texttt{local\_fs\_adapter.py}\\
+\texttt{siem\_rules\_actuator.py}\\
+\texttt{tracee\_adapter.py}\\
+\texttt{jsonl\_adapter.py}\\[4pt]
+\texttt{default\_creds.json}\\
+\texttt{surveil.json}\\
+\texttt{product\_hints.json}\\
+\texttt{exec\_rules.json}
 \end{tbox}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{tbox}{> ls aegis/ evaluator/ pact/}
+\footnotesize
+\texttt{discover.py \ baseline.py}\\
+\texttt{intents.py \ handlers.py}\\
+\texttt{engine.py \ loop.py}\\
+\texttt{drift\_watcher.py}\\
+\texttt{source\_intel.py}\\
+\texttt{exec\_watch.py}\\[4pt]
+\texttt{evaluator.py \ sign\_pact.py}\\
+\texttt{pact.json \ pact.sig}
+\end{tbox}
+\end{column}
+\end{columns}
 \end{frame}
 
 \begin{frame}{Credits}
