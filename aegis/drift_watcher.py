@@ -218,10 +218,15 @@ def h_drift_check(tree: dict[str, Any], intent: dict[str, Any]) -> None:
             "confidence": 0.92,
             "rationale": f"hash drift on {d['name']}",
         })
-    # drift checking is a scheduled recurring thing, so after one run we
-    # leave the intent in PENDING so the scheduler re-picks it; the engine
-    # tick sleep acts as the cadence.
-    intent["state"] = intents.PENDING
+    # drift checking is recurring, but leaving this intent PENDING here
+    # starves the frontier: pick_next keeps choosing it. Instead, mark
+    # this pass DONE and spawn one fresh drift.watch intent for the next
+    # cycle; the engine's tick sleep plus the frontier rotation give us a
+    # natural cadence without an unbounded queue.
+    intents.add_intent(tree, intent["goal_id"],
+                        "Watch surveil catalog for drift",
+                        "drift.watch")
+    intent["state"] = intents.DONE
 
 
 # ---- CLI -----------------------------------------------------------------
