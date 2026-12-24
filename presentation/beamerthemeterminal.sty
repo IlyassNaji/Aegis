@@ -179,7 +179,7 @@
         \terminal@ifnonempty{\insertsubtitle}{{\normalsize\insertsubtitle}\\[4pt]}%
         {\small\insertauthor}\\
         \terminal@ifnonempty{\insertinstitute}{{\small\insertinstitute}\\}%
-        {\small\insertdate}%
+        \terminal@ifnonempty{\insertdate}{{\small\insertdate}}%
       };
   \end{tikzpicture}%
 }

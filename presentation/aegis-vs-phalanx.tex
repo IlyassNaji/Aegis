@@ -21,7 +21,7 @@
 \subtitle{An autonomous defender, built against an autonomous attacker}
 \author{Ilyass Naji}
 \institute{}
-\date{\today}
+\date{}
 
 \begin{document}
 
@@ -364,16 +364,16 @@ aegis's engine.py runs the same discipline on the defend side.
 
 \begin{frame}{What the deliberate side is made of}
 \centering\footnotesize
-\begin{tabular}{@{}llr@{}}
+\begin{tabular}{@{}ll@{}}
 \toprule
-module & what it does & lines \\
+module & what it does \\
 \midrule
-\texttt{discover.py}       & enumerate services, endpoints, defaults          & 448 \\
-\texttt{baseline.py}       & admin nets, normal sources, config hashes        & 278 \\
-\texttt{intents.py}        & goal tree with file lock, atomic writes          & 308 \\
-\texttt{drift\_watcher.py} & sha-based diff of a user-editable catalog        & 296 \\
-\texttt{source\_intel.py}  & llm reads vendor docs, extracts channels + defaults & 262 \\
-\texttt{exec\_watch.py}    & matches tracee events against a rule catalog     & 158 \\
+\texttt{discover.py}       & enumerate services, endpoints, defaults          \\
+\texttt{baseline.py}       & admin nets, normal sources, config hashes        \\
+\texttt{intents.py}        & goal tree with file lock, atomic writes          \\
+\texttt{drift\_watcher.py} & sha-based diff of a user-editable catalog        \\
+\texttt{source\_intel.py}  & llm reads vendor docs, extracts channels + defaults \\
+\texttt{exec\_watch.py}    & matches tracee events against a rule catalog     \\
 \bottomrule
 \end{tabular}
 \vskip14pt
@@ -382,7 +382,6 @@ module & what it does & lines \\
 \item nothing in the control flow names a product. every catalog is \texttt{aegis/data/\textbf{*}.json}.
 \item swap the data, defend a different stack.
 \end{itemize}
-\src{all commits in the \texttt{IlyassNaji/Aegis} repo}
 \end{frame}
 
 % ============================================================
@@ -409,8 +408,8 @@ none of the ones inspected were applied: the actuator refused with
 \end{pbox}
 \end{frame}
 
-\begin{frame}{Fix, in one commit}
-\begin{tbox}{commit 3e5439c}
+\begin{frame}{The fix}
+\begin{tbox}{> the fix}
 \small
 \begin{itemize}
 \item \texttt{\_env\_resolve} now resolves user and pwd, fall back to
@@ -484,8 +483,8 @@ first live sweep, kernel 6.8, 500 events seen in one pass.
 \end{pbox}
 \end{frame}
 
-\begin{frame}{Fix: comm\_not exclusion, one commit}
-\begin{tbox}{commit 4bcdeb3}
+\begin{frame}{Fix: comm\_not exclusion}
+\begin{tbox}{> the fix}
 \small
 rules now carry \texttt{comm\_not}: process names to exclude. the host
 write rule excludes every legitimate wazuh daemon:
@@ -643,7 +642,6 @@ phantom drift findings after the fix    & 0 (fresh baseline)     \\
 \item Wazuh v4.14.11: siem under test
 \item Aqua Tracee: ebpf sensor
 \item Phalanx: the opposing autonomous red team
-\item Beamer terminal theme, used here as the deck style
 \end{itemize}
 \end{tbox}
 \end{frame}
