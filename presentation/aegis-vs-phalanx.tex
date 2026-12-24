@@ -104,7 +104,7 @@ the audit chain. the referee holds the pact; neither side gets to edit it.
 \begin{frame}{The target}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
-\begin{tbox}{aegis-node, switzerland north}
+\begin{tbox}{aegis-node}
 \small
 \begin{itemize}
 \item standard\_b4ms
@@ -146,8 +146,8 @@ the audit chain. the referee holds the pact; neither side gets to edit it.
 \vskip8pt
 \begin{pbox}
 \small
-left: \texttt{aegis-node}, standard\_b4ms in switzerland north, public ip
-203.0.113.10. right: the live wazuh threat-hunting dashboard, 211
+left: \texttt{aegis-node}, standard\_b4ms. right: the live wazuh
+threat-hunting dashboard, 211
 alerts in a 30-minute window, mostly sca and ossec groups.
 \end{pbox}
 \end{frame}
@@ -600,38 +600,6 @@ phantom drift findings after the fix    & 0 (fresh baseline)     \\
 \texttt{fail\_modes}               & default fail\_open, dc01 fail\_closed       \\
 \end{tabular}
 \end{tbox}
-\end{frame}
-
-\begin{frame}{Repository layout}
-\begin{columns}[T]
-\begin{column}{0.48\textwidth}
-\begin{tbox}{> ls aegis/adapters aegis/data}
-\footnotesize
-\texttt{wazuh\_adapter.py}\\
-\texttt{local\_fs\_adapter.py}\\
-\texttt{siem\_rules\_actuator.py}\\
-\texttt{tracee\_adapter.py}\\
-\texttt{jsonl\_adapter.py}\\[4pt]
-\texttt{default\_creds.json}\\
-\texttt{surveil.json}\\
-\texttt{product\_hints.json}\\
-\texttt{exec\_rules.json}
-\end{tbox}
-\end{column}
-\begin{column}{0.48\textwidth}
-\begin{tbox}{> ls aegis/ evaluator/ pact/}
-\footnotesize
-\texttt{discover.py \ baseline.py}\\
-\texttt{intents.py \ handlers.py}\\
-\texttt{engine.py \ loop.py}\\
-\texttt{drift\_watcher.py}\\
-\texttt{source\_intel.py}\\
-\texttt{exec\_watch.py}\\[4pt]
-\texttt{evaluator.py \ sign\_pact.py}\\
-\texttt{pact.json \ pact.sig}
-\end{tbox}
-\end{column}
-\end{columns}
 \end{frame}
 
 \begin{frame}{Credits}
